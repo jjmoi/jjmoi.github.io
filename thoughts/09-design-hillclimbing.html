@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<!-- v0.190118 -->
+	<script async src="https://www.googletagmanager.com/gtag/js?id=UA-122843739-1"></script>
+	<script>
+		window.dataLayer = window.dataLayer || [];
+		function gtag(){dataLayer.push(arguments);}
+		gtag('js', new Date());
+		gtag('config', 'UA-122843739-1');
+	</script>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<link rel="shortcut icon" type="image/x-icon" href="/img/spring.png">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/css/grid.css">
+	<title>Design Hillclimbing: Hill Climbing a UI with AI Agents</title>
+	<meta name="description" content="How I used hill climbing to design a UI with AI agents: one metric, an eval as the referee, and only the design changes that score better survive.">
+	<style>
+		/* BACKGROUND */
+		html {background-color: black;}
+		body {height: auto; background-color: white;}
+		::-moz-selection {background: black; color: #001;}
+		::selection {background: black; color: #001;}
+	</style>
+</head>
+<body>
+	<!-- NAV DESKTOP -->
+	<div class="container nav desktop">
+		<div class="row">
+			<div class="col-5">
+				<a href="/folio">JJ</a>
+			</div>
+			<div class="col-2">
+				<a href="/folio">-1 → 0</a>
+			</div>
+			<div class="col-1 right">
+				<a href="https://www.google.com/maps/place/Portland,+OR/@45.5161077,-122.7368012,12z">45°N 122°W</a>
+			</div>
+			<div class="col-1 right">
+				<a href="/thoughts">Thoughts</a>
+			</div>
+			<div class="col-1 right">
+				<a href="/info">Info</a>
+			</div>
+		</div>
+	</div>
+	<!-- NAV RWD -->
+	<div class="container nav rwd">
+		<div class="row">
+			<div class="col-9-sm">
+				<a href="/folio">JJ</a>
+			</div>
+			<div class="col-1-sm right">
+				<a href="/info">Info</a>
+			</div>
+		</div>
+	</div>
+	<!-- CONTENT -->
+	<div class="container parasection first all-device">
+		<div class="row">
+			<div class="col-5">
+				<p>Design Hillclimbing<br>
+				261205<br><br>
+				Topics<br>
+				Hill Climbing<br>
+				AI Agents<br>
+				UI Design<br>
+				Evals</p>
+			</div>
+			<div class="col-4" id="rwd-intro">
+				<p>I let a coding agent redesign one screen overnight. One of its attempts added a typewriter effect. It ended on the same final screen as the starting design and took 2.6 seconds longer to get there. A screenshot would score the two the same. Timing the interaction told them apart.</p>
+				<p>Design hillclimbing is hill climbing for UI design, run by AI agents and scored by an eval.</p>
+				<p>The idea</p>
+				<p>Hillclimbing is trial and error with a scoreboard. Pick a metric you want to improve, try a change, measure it, and keep the change only if the result improved. The kept version becomes the new record to beat for the next round.</p>
+				<p>The name comes from climbing a hill in fog: you keep taking the step that goes up. If you have run A/B tests, it is the same idea in a loop, where the winner becomes the new A.</p>
+			</div>
+			<div class="col-1"></div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-4">
+				<p>Borrowed from AI engineering</p>
+				<p>Historically, hillclimbing is a mathematical optimization technique that is used widely in AI. It starts from any solution, makes one small change, keeps the change if the result scores better, and stops when no change helps.</p>
+				<p>Wikipedia's article on <a href="https://en.wikipedia.org/wiki/Hill_climbing" target="_blank">hillclimbing</a> covers the variants and the method's known weakness. A climber can stop on a peak (local maximum) that beats everything near it and is still lower than the best one. Random-restart hillclimbing answers that by climbing again from new starting points and keep iterating with the best result.</p>
+				<p>I borrowed the idea and experimented applying it to product design.</p>
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-4">
+				<p>How a run works</p>
+				<p>I define the metric and the floor baseline before the first attempt on a scoped featured. An AI agent then runs the experiment and assessment.</p>
+				<p>1. Pick an objective metric that non-human can measure, like task completion time or a11y failures. I picked time until a user has the final answer on screen and has the source behind every stats. The metric could be multi-variables too but it'd just be a bit harder to precisely pinpointing the actual cause that improves the design.</p>
+				<p>2. Define the baseline by setting up the rules and requirements the machine needs to adhere. A no-bloat rule caps what is on screen, so a win has to come from a better design.</p>
+				<p>3. Freeze a few scenarios. Every attempt is scored on the same small set of user questions, with one held back to show whether a gain carries over.</p>
+				<p>4. Let the agent change one thing at a time in the current best design.</p>
+				<p>5. Let a script be the referee. It runs each attempt, watch every frame, and click every link. Floor checks come first, cheapest first, and a failed one ends the attempt. It also weeds out the obvious bad ideas first to reduce tokens usage and boost efficiency for the experiment.</p>
+				<p>6. Measure the noise. The referee scores the starting design twice before the first attempt. The gap between the two scores is how much the metric moves by itself.</p>
+				<p>7. Keep only what scores better. A change has to beat the record by more than the noise. The winning design becomes the new record to beat. A worse one is logged with its parent, so you know which change moved the number.</p>
+				<p>8. Repeat until the score plateaus, and save real users to test with the designs that survive. They see a mid-run winner beside the final one.</p>
+				<p>9. Turn every correction into a check. What a reviewer rejects or a usability test finds joins the baseline, so the next run cannot repeat it.</p>
+				<p>A baseline can start small: pass/fail checks for design tokens, layout, performance, accessibility and screenshots.</p>
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-4">
+				<p>What the run looked like</p>
+				<p>The screen was a small panel where an AI agent answers a user's question. The user has to trust the answer before acting on it, so the score was time to a verified answer.</p>
+				<p>The referee script is what AI engineers call an eval, a fixed test that returns a score. In this loop it ran the floor checks as pass or fail, then timed each attempt that passed.</p>
+				<p>The agent ran overnight and built every attempt as a prototype in the browser for the judge agent to do its review. I did not open Figma once since start.</p>
+				<p>In a reviewed loop, the agent ran every attempt and human approves the winner. Automation can grow from there as the checks earn trust. Here is a small sample from 100s of possible permutations that the agent created overnight.</p>
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-5">
+				<img src="img-07.png" alt="The starting panel and 17 attempts in two rows, each labelled with its score in seconds. Attempts 5, 10 and 14 are marked rejected and attempt 16 is highlighted in yellow.">
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-4">
+				<p>Attempt 2 made each figure its own link: 10.1 to 6.8 seconds, most of the total gain.</p>
+				<p>Attempt 4 added a typewriter effect. Its last frame matches the starting point and it scored 12.7 seconds. How the answer arrives counts as much as how it ends up.</p>
+				<p>The floor refused attempts 5, 10 and 14. Attempt 5 showed an early "Resolved" chip and attempt 10 used 11-pixel text. Attempt 14 moved the verdict to the bottom.</p>
+				<p>Attempts 16 and 17 tied at 6.0 seconds. In 16 the evidence rows come straight from the checks, and in 17 the agent writes them. I picked 16.</p>
+				<p>In a scripted browser evaluation, time to a verified answer fell from 10.1 to 6.0 seconds (1.7 times faster). Linking each figure directly to its source accounted for about 80% of the gain. I ran light usability tests with real users and the results came out pretty close. That tested the eval itself, since a score only matters if it tracks what real people do.</p>
+				<p>In the winner, the final answer stays together above the evidence, and every stat links to its source. Since this assumes that the user has read the stats, the answer can replace the stats and pushes the stats down.</p>
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-5">
+				<img src="img-08.png" alt="Three versions of the panel side by side: the starting point at 10.1 seconds, the winner while the agent is still checking, and the winner finished at 6.0 seconds.">
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-4">
+				<p>A hillclimb exchange for design</p>
+				<p>Our inference engineers run many agents at once through what they call a hillclimb exchange, a small market for the scarce resource. For them that is GPU time, and for design it would be testing.</p>
+				<p>Test bidding. Each agent gets test credits every hour and bids for slots with simulated users, or the rare session with real ones. The price of a slot follows demand and capacity, which pushes agents to prove an idea with a cheap check before spending a slot on it.</p>
+				<p>Rewards and lineage. Submitting a design for verification also costs credits, and a new record earns the agent more. Every submission sits in a git tree, so the earlier designs a record grew from are rewarded too. That pays agents for building on each other's work.</p>
+				<p>Agents also get a crit forum for the run. They post findings there and pick up work from each other, since nobody assigns them tasks at the start.</p>
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-4">
+				<p>A day in the life of self-improving design</p>
+				<p>Kept it running, the loop becomes a design process that improves itself. Imagine:</p>
+				<p>3am. New user feedback arrives from overseas<br>
+				4am. With nobody asking, the agent starts a hillclimb on new design variants<br>
+				Overnight. Several designs win alone and lose end to end, and 1 combination survives<br>
+				6am. Checks catch UI regressions and UX bugs, and fix them right then<br>
+				8am. The survivor is live on staging and ping the product and design team with a brief report<br>
+				4pm. The system reviews its day and finds ideas worth keeping in what failed<br>
+				Tomorrow. It keeps improving itself</p>
+				<p>The design below is after 2 and 4 weeks of this loop.</p>
+				<p>By week 2, the "Resolved" chip from rejected attempt 5 is back, shown only once the checks finish. The chip answers the user's first question, whether the problem is over. Attempt 5 broke the honesty rule by showing it before the checks had finished.</p>
+				<p>By week 4, the traffic spike is drawn against the peak guarantee and the next step is a button.</p>
+				<p>The chart lets the user see the verdict's claim at a glance, without opening a source to check it, and the button puts the recommended next step one click away.</p>
+			</div>
+		</div>
+		<div class="row section-padtop">
+			<div class="col-5"></div>
+			<div class="col-5">
+				<img src="img-09.png" alt="The panel at week 2 and week 4, side by side. Week 2 adds a green Resolved chip beside the status line and two evidence rows under the verdict. Week 4 adds a bar chart of traffic against the peak guarantee and a Review peak coverage button.">
+			</div>
+		</div>
+		<div class="row section-padtop" id="last-section">
+			<div class="col-5"></div>
+			<div class="col-4">
+				<p>Try it on your design</p>
+				<p>Here is a sample of a condensed prompt for a coding agent. I plan to opensource the full prompts and process, so stay tuned.</p>
+				<code>
+					<p>Hillclimb the design of [feature]. Work overnight and ask me nothing.<br><br>
+						Metric: [one number a script can measure]. Lower is better.<br><br>
+						Scenarios: score each attempt on the same [5] user tasks. Hold one back.<br><br>
+						Floor baseline: [accessibility, design system, brief]. Never break it.<br><br>
+						No bloat: no more elements or words on screen than the starting design.<br><br>
+						Referee: write an eval, a browser script that runs each prototype, watches every frame and clicks every link. Floor checks come first, cheapest first, then the score. Never change the eval to win.<br><br>
+						Start by scoring the current design twice. The first score is the record to beat, and the gap between the two is the noise.<br><br>
+						Agents: run [4] subagents on [10] test credits an hour each. An eval run costs credits, more when many agents want one. A new record earns credits for its agent and for its parent designs in the git tree. Agents share findings in forum.md and pick their own work.<br><br>
+						Each round: change one thing in the best design so far and keep it only if it beats the record by more than the noise. Log each attempt, its parent and its score.<br><br>
+						Stop after [20] attempts or [3] rounds with no gain. Bring me the winner and the best design from the halfway mark to approve, with every score and what the floor rejected. Turn each correction I give into a floor check.
+					</p>
+				</code>
+			</div>
+		</div>
+	</div>
+	<!-- FOOTER DESKTOP+RWD -->
+	<div class="container parasection all-device" id="footer-all-devices">
+		<div class="row">
+			<div class="col-1-sm">
+				<a href="https://www.linkedin.com/in/jjmoi" target="_blank">LI</a>
+			</div>
+			<div class="col-1-sm">
+				<a href="https://x.com/goodnightjj" target="_blank">X</a>
+			</div>
+			<div class="col-1-sm">
+				<a href="https://www.instagram.com/goodnightjj" target="_blank">IG</a>
+			</div>
+			<div class="col-7-sm right">
+				<p><span id="copyrights">©</span> 2046</p>
+			</div>
+		</div>
+	</div>
+</body>
+</html>
